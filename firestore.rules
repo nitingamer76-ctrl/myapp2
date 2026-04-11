@@ -1,0 +1,135 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * ForgeTrades Security Rules
+     * 
+     * CORE PHILOSOPHY:
+     * This ruleset implements a strict path-based ownership model to ensure user data privacy and 
+     * high performance. By nesting user-specific data under a top-level `/users/{userId}` 
+     * collection, authorization checks are performant and avoid expensive cross-document lookups.
+     * 
+     * DATA STRUCTURE:
+     * - /users/{userId}: Root profile for a user.
+     * - /users/{userId}/trades: Private collection for a user's trade logs.
+     * - /users/{userId}/instruments: Private collection for user-defined custom instruments.
+     * - /users/{userId}/trade_tags: Private collection for user-defined reason tags.
+     * - /system_instruments: Global, read-only collection for predefined instruments.
+     * - /system_trade_tags: Global, read-only collection for predefined tags.
+     * 
+     * KEY SECURITY DECISIONS:
+     * - Ownership via Path: The {userId} wildcard in paths is the primary source of truth for authorization.
+     * - Relational Integrity: On creation, documents must include a field (e.g., `userId` or `id`) 
+     *   that matches the path wildcard to ensure data consistency.
+     * - Immutability: Relational fields (like owners) are marked immutable to prevent data hijacking.
+     * - Prototyping Flexibility: Rules do not enforce data types or specific schemas for content fields, 
+     *   allowing for rapid frontend iteration while maintaining strict access control.
+     * 
+     * DENORMALIZATION FOR AUTHORIZATION:
+     * Ownership fields (userId) are denormalized inside sub-documents. This allows the rules to 
+     * double-verify ownership against both the request path and the document content without 
+     * needing additional 'get' calls.
+     */
+
+    // --- Helper Functions ---
+
+    /** Checks if the user is authenticated with Firebase Auth. */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /** Checks if the authenticated user's UID matches the provided userId. */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /** Verifies ownership and ensures the document exists for state-changing operations (Update/Delete). */
+    function isExistingOwner(userId) {
+      return isOwner(userId) && resource != null;
+    }
+
+    // --- Collection Rules ---
+
+    /**
+     * @description Rules for the root UserProfile document.
+     * @path /users/{userId}
+     * @allow (create) if the user is creating their own profile and sets the ID correctly.
+     * @deny (list) if the user tries to list all user profiles.
+     * @principle Restricts access to a user's own data tree and enforces relational consistency.
+     */
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && request.resource.data.id == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
+      allow delete: if isExistingOwner(userId);
+
+      /**
+       * @description Rules for custom instruments defined by a user.
+       * @path /users/{userId}/instruments/{instrumentId}
+       * @allow (get) if the user is the owner of the parent tree.
+       * @deny (create) if the userId field in the data does not match the path.
+       * @principle Path-based ownership with denormalized field validation.
+       */
+      match /instruments/{instrumentId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && request.resource.data.userId == userId;
+        allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
+        allow delete: if isExistingOwner(userId);
+      }
+
+      /**
+       * @description Rules for custom trade tags defined by a user.
+       * @path /users/{userId}/trade_tags/{tradeTagId}
+       * @allow (list) if the authenticated user matches the path's userId.
+       * @deny (update) if the user attempts to change the owner (userId) of the tag.
+       * @principle Enforces relational integrity and prevents ownership transfer.
+       */
+      match /trade_tags/{tradeTagId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && request.resource.data.userId == userId;
+        allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
+        allow delete: if isExistingOwner(userId);
+      }
+
+      /**
+       * @description Rules for trade logs recorded by a user.
+       * @path /users/{userId}/trades/{tradeId}
+       * @allow (create) if the user is signed in and the path matches their UID.
+       * @deny (get) if a user tries to access a trade belonging to a different userId.
+       * @principle Strict user-ownership model for private financial data.
+       */
+      match /trades/{tradeId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && request.resource.data.userId == userId;
+        allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
+        allow delete: if isExistingOwner(userId);
+      }
+    }
+
+    /**
+     * @description Rules for system-defined predefined instruments.
+     * @path /system_instruments/{instrumentId}
+     * @allow (list) for any authenticated user to populate selection menus.
+     * @deny (create) because system data is managed outside the client application.
+     * @principle Public-read for authenticated users with locked writes.
+     */
+    match /system_instruments/{instrumentId} {
+      allow get, list: if isSignedIn();
+      allow create, update, delete: if false;
+    }
+
+    /**
+     * @description Rules for system-defined predefined trade reason tags.
+     * @path /system_trade_tags/{tradeTagId}
+     * @allow (get) for any signed-in user.
+     * @deny (delete) for all users via the client app.
+     * @principle Structural segregation of read-only system data from writable user data.
+     */
+    match /system_trade_tags/{tradeTagId} {
+      allow get, list: if isSignedIn();
+      allow create, update, delete: if false;
+    }
+  }
+}
