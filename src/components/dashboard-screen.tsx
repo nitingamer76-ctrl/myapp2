@@ -2,7 +2,21 @@
 "use client";
 
 import * as React from "react";
-import { TrendingUp, Flame, History, BarChart3, TrendingDown, Trash2, LogOut, User as UserIcon } from "lucide-react";
+import { 
+  TrendingUp, 
+  Flame, 
+  History, 
+  BarChart3, 
+  TrendingDown, 
+  Trash2, 
+  LogOut, 
+  User as UserIcon,
+  HelpCircle,
+  Info,
+  FileText,
+  Settings,
+  ChevronDown
+} from "lucide-react";
 import { useTrades } from "@/hooks/use-trades";
 import { TradeEntryDialog } from "./trade-entry-dialog";
 import { SmartWarningPanel } from "./smart-warning-panel";
@@ -10,6 +24,15 @@ import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { useAuth } from "@/firebase";
 import { signOut } from "firebase/auth";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 interface DashboardScreenProps {
   profile: any;
@@ -30,22 +53,58 @@ export function DashboardScreen({ profile }: DashboardScreenProps) {
       {/* Header */}
       <header className="px-6 flex justify-between items-center">
         <div className="flex items-center gap-3">
-          <div className="h-10 w-10 rounded-2xl bg-primary flex items-center justify-center border border-white/5">
-            <BarChart3 className="h-5 w-5 text-white" />
-          </div>
-          <div>
-            <h1 className="text-xl font-black font-headline tracking-tighter text-white">FORGE</h1>
-            <div className="flex items-center gap-1.5">
-              <span className="text-[10px] font-bold text-accent uppercase tracking-widest">{profile.experienceLevel}</span>
-            </div>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button className="flex items-center gap-2 outline-none group">
+                <Avatar className="h-10 w-10 border-2 border-primary/20 transition-all group-hover:border-primary/50">
+                  <AvatarImage src={`https://picsum.photos/seed/${profile.id}/100/100`} />
+                  <AvatarFallback className="bg-secondary text-white">
+                    <UserIcon className="h-5 w-5" />
+                  </AvatarFallback>
+                </Avatar>
+                <ChevronDown className="h-3 w-3 text-muted-foreground group-hover:text-white transition-colors" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="w-56 mt-2 rounded-2xl bg-card border-white/5 shadow-2xl">
+              <DropdownMenuLabel className="flex flex-col gap-1 p-4">
+                <span className="text-sm font-bold text-white leading-none">{profile.displayName || 'Trader'}</span>
+                <span className="text-[10px] font-bold text-accent uppercase tracking-widest">{profile.experienceLevel} Rank</span>
+              </DropdownMenuLabel>
+              <DropdownMenuSeparator className="bg-white/5" />
+              <DropdownMenuItem className="p-3 cursor-pointer gap-3 rounded-xl focus:bg-white/5">
+                <HelpCircle className="h-4 w-4 text-primary" />
+                <span className="font-medium">Help Center</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem className="p-3 cursor-pointer gap-3 rounded-xl focus:bg-white/5">
+                <Info className="h-4 w-4 text-primary" />
+                <span className="font-medium">About ForgeTrades</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem className="p-3 cursor-pointer gap-3 rounded-xl focus:bg-white/5">
+                <FileText className="h-4 w-4 text-primary" />
+                <span className="font-medium">Terms & Conditions</span>
+              </DropdownMenuItem>
+              <DropdownMenuSeparator className="bg-white/5" />
+              <DropdownMenuItem 
+                onClick={handleLogout}
+                className="p-3 cursor-pointer gap-3 rounded-xl focus:bg-destructive/10 text-destructive focus:text-destructive"
+              >
+                <LogOut className="h-4 w-4" />
+                <span className="font-bold">Sign Out</span>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          <div className="flex flex-col">
+            <h1 className="text-xl font-black font-headline tracking-tighter text-white leading-none">FORGE</h1>
+            <span className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest">Journal</span>
           </div>
         </div>
-        <button 
-          onClick={handleLogout}
-          className="h-10 w-10 rounded-full bg-secondary flex items-center justify-center border border-white/5 text-muted-foreground hover:text-white transition-colors"
-        >
-          <LogOut className="h-4 w-4" />
-        </button>
+
+        <div className="flex items-center gap-4">
+           <div className="h-10 w-10 rounded-2xl bg-primary/10 flex items-center justify-center border border-primary/20">
+            <BarChart3 className="h-5 w-5 text-primary" />
+          </div>
+        </div>
       </header>
 
       {/* Stats Cards */}
