@@ -1,3 +1,4 @@
+
 "use client";
 
 import * as React from "react";
@@ -12,7 +13,8 @@ import {
   HelpCircle,
   Info,
   FileText,
-  ChevronDown
+  ChevronDown,
+  Smartphone
 } from "lucide-react";
 import { useTrades } from "@/hooks/use-trades";
 import { TradeEntryDialog } from "./trade-entry-dialog";
@@ -30,6 +32,13 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 
 interface DashboardScreenProps {
   profile: any;
@@ -50,6 +59,7 @@ export function DashboardScreen({ profile }: DashboardScreenProps) {
   const { trades, addTrade, deleteTrade, stats, isLoaded } = useTrades();
   const auth = useAuth();
   const [isMounted, setIsMounted] = React.useState(false);
+  const [showPwaDialog, setShowPwaDialog] = React.useState(false);
 
   React.useEffect(() => {
     setIsMounted(true);
@@ -78,12 +88,19 @@ export function DashboardScreen({ profile }: DashboardScreenProps) {
                 <ChevronDown className="h-3 w-3 text-muted-foreground group-hover:text-white transition-colors" />
               </button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="w-56 mt-2 rounded-2xl bg-card border-white/5 shadow-2xl">
+            <DropdownMenuContent align="start" className="w-64 mt-2 rounded-2xl bg-card border-white/5 shadow-2xl">
               <DropdownMenuLabel className="flex flex-col gap-1 p-4">
                 <span className="text-sm font-bold text-white leading-none">{profile.displayName || 'Trader'}</span>
                 <span className="text-[10px] font-bold text-accent uppercase tracking-widest">{profile.experienceLevel} Rank</span>
               </DropdownMenuLabel>
               <DropdownMenuSeparator className="bg-white/5" />
+              <DropdownMenuItem 
+                onClick={() => setShowPwaDialog(true)}
+                className="p-3 cursor-pointer gap-3 rounded-xl focus:bg-white/5"
+              >
+                <Smartphone className="h-4 w-4 text-primary" />
+                <span className="font-medium">Install as Android App</span>
+              </DropdownMenuItem>
               <DropdownMenuItem className="p-3 cursor-pointer gap-3 rounded-xl focus:bg-white/5">
                 <HelpCircle className="h-4 w-4 text-primary" />
                 <span className="font-medium">Help Center</span>
@@ -230,6 +247,39 @@ export function DashboardScreen({ profile }: DashboardScreenProps) {
           )}
         </div>
       </div>
+
+      {/* PWA Info Dialog */}
+      <Dialog open={showPwaDialog} onOpenChange={setShowPwaDialog}>
+        <DialogContent className="sm:max-w-md bg-card border-white/10 rounded-[2.5rem]">
+          <DialogHeader>
+            <DialogTitle className="text-2xl font-black text-white">Install ForgeTrades</DialogTitle>
+            <DialogDescription className="text-muted-foreground font-medium pt-2 leading-relaxed">
+              Experience ForgeTrades as a native Android app without downloading an APK.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-6 py-4">
+            <div className="space-y-4">
+              <div className="flex gap-4 items-start">
+                <div className="h-8 w-8 rounded-full bg-primary/20 text-primary flex items-center justify-center font-bold shrink-0">1</div>
+                <p className="text-sm text-white font-medium">Open this site in Chrome on your Android device.</p>
+              </div>
+              <div className="flex gap-4 items-start">
+                <div className="h-8 w-8 rounded-full bg-primary/20 text-primary flex items-center justify-center font-bold shrink-0">2</div>
+                <p className="text-sm text-white font-medium">Tap the three dots (⋮) in the top-right corner.</p>
+              </div>
+              <div className="flex gap-4 items-start">
+                <div className="h-8 w-8 rounded-full bg-primary/20 text-primary flex items-center justify-center font-bold shrink-0">3</div>
+                <p className="text-sm text-white font-medium">Select <span className="text-primary font-bold">"Add to Home Screen"</span> or <span className="text-primary font-bold">"Install App"</span>.</p>
+              </div>
+            </div>
+            <div className="bg-primary/10 p-4 rounded-2xl border border-primary/20">
+              <p className="text-xs text-primary font-bold uppercase tracking-wider text-center">
+                Forge your discipline, everywhere you go.
+              </p>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Floating Action Button */}
       <TradeEntryDialog 
