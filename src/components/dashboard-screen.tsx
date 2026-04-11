@@ -1,4 +1,3 @@
-
 "use client";
 
 import * as React from "react";
@@ -50,6 +49,11 @@ const ForgeLogoSmall = ({ className }: { className?: string }) => (
 export function DashboardScreen({ profile }: DashboardScreenProps) {
   const { trades, addTrade, deleteTrade, stats, isLoaded } = useTrades();
   const auth = useAuth();
+  const [isMounted, setIsMounted] = React.useState(false);
+
+  React.useEffect(() => {
+    setIsMounted(true);
+  }, []);
 
   const handleLogout = () => {
     signOut(auth);
@@ -202,7 +206,7 @@ export function DashboardScreen({ profile }: DashboardScreenProps) {
                   </div>
                   <div className="flex items-center gap-2 mt-0.5">
                     <span className="text-[10px] text-muted-foreground font-semibold">
-                      {trade.tradeDate ? format(new Date(trade.tradeDate), 'MMM d, HH:mm') : 'N/A'}
+                      {isMounted && trade.tradeDate ? format(new Date(trade.tradeDate), 'MMM d, HH:mm') : '...'}
                     </span>
                     {trade.tags.length > 0 && (
                       <>
