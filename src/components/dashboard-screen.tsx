@@ -1,0 +1,144 @@
+"use client";
+
+import * as React from "react";
+import { TrendingUp, Flame, History, BarChart3, TrendingDown, Trash2, Calendar } from "lucide-react";
+import { useTrades, Trade } from "@/hooks/use-trades";
+import { TradeEntryDialog } from "./trade-entry-dialog";
+import { SmartWarningPanel } from "./smart-warning-panel";
+import { cn } from "@/lib/utils";
+import { format } from "date-fns";
+
+export function DashboardScreen() {
+  const { trades, addTrade, deleteTrade, stats, isLoaded } = useTrades();
+
+  if (!isLoaded) return null;
+
+  return (
+    <div className="flex flex-col gap-8 pb-24 pt-6 animate-fade-in">
+      {/* Header */}
+      <header className="px-6 flex justify-between items-end">
+        <div>
+          <h1 className="text-4xl font-black font-headline tracking-tighter text-white">FORGE</h1>
+          <p className="text-muted-foreground text-xs font-bold tracking-widest uppercase opacity-70">Trading Journal</p>
+        </div>
+        <div className="h-10 w-10 rounded-full bg-secondary flex items-center justify-center border border-white/5">
+          <BarChart3 className="h-5 w-5 text-accent" />
+        </div>
+      </header>
+
+      {/* Stats Cards */}
+      <div className="px-6 grid grid-cols-2 gap-4">
+        <div className="bg-card p-5 rounded-3xl border border-white/5 space-y-1">
+          <div className="flex justify-between items-center mb-2">
+            <div className="p-2 bg-primary/20 rounded-xl text-primary">
+              <TrendingUp className="h-4 w-4" />
+            </div>
+            <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Win Rate</span>
+          </div>
+          <div className="text-3xl font-black text-white">{stats.winRate}%</div>
+          <div className="text-[10px] font-semibold text-muted-foreground">{stats.totalTrades} Total Trades</div>
+        </div>
+
+        <div className={cn(
+          "bg-card p-5 rounded-3xl border border-white/5 space-y-1",
+          stats.streakType === 'profit' && "bg-accent/5"
+        )}>
+          <div className="flex justify-between items-center mb-2">
+            <div className={cn(
+              "p-2 rounded-xl",
+              stats.streakType === 'loss' ? "bg-destructive/20 text-destructive" : "bg-accent/20 text-accent"
+            )}>
+              <Flame className="h-4 w-4" />
+            </div>
+            <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Streak</span>
+          </div>
+          <div className="text-3xl font-black text-white">
+            {stats.streak}
+            <span className="text-xs ml-1 font-bold text-muted-foreground uppercase">
+              {stats.streakType === 'profit' ? 'W' : stats.streakType === 'loss' ? 'L' : ''}
+            </span>
+          </div>
+          <div className="text-[10px] font-semibold text-muted-foreground">Current Momentum</div>
+        </div>
+      </div>
+
+      {/* AI Panel */}
+      <SmartWarningPanel trades={trades} />
+
+      {/* Recent Trades */}
+      <div className="px-6 space-y-4">
+        <div className="flex justify-between items-center px-1">
+          <h2 className="text-lg font-bold text-white flex items-center gap-2">
+            <History className="h-5 w-5 text-muted-foreground" />
+            Recent History
+          </h2>
+          <span className="text-xs font-bold text-muted-foreground">Last 5</span>
+        </div>
+
+        <div className="space-y-3">
+          {trades.length === 0 ? (
+            <div className="bg-secondary/20 border-2 border-dashed border-white/5 rounded-3xl p-10 text-center space-y-2">
+              <p className="text-muted-foreground text-sm font-medium">No trades recorded yet.</p>
+              <p className="text-[10px] text-muted-foreground/60 uppercase font-bold">Forge your discipline below.</p>
+            </div>
+          ) : (
+            trades.slice(0, 5).map((trade) => (
+              <div 
+                key={trade.id} 
+                className="group relative bg-card p-4 rounded-3xl border border-white/5 flex items-center gap-4 transition-all hover:bg-secondary/40 animate-scale-in"
+              >
+                <div className={cn(
+                  "h-12 w-12 rounded-2xl flex items-center justify-center shrink-0",
+                  trade.result === 'profit' ? "bg-green-500/10 text-green-500" :
+                  trade.result === 'loss' ? "bg-destructive/10 text-destructive" :
+                  "bg-muted/30 text-muted-foreground"
+                )}>
+                  {trade.result === 'profit' ? <TrendingUp className="h-6 w-6" /> : 
+                   trade.result === 'loss' ? <TrendingDown className="h-6 w-6" /> : 
+                   <div className="h-2 w-2 rounded-full bg-current" />}
+                </div>
+
+                <div className="flex-1 min-w-0">
+                  <div className="flex justify-between items-start">
+                    <h4 className="font-bold text-sm text-white truncate">{trade.instrument}</h4>
+                    {trade.amount && (
+                      <span className={cn(
+                        "text-sm font-bold",
+                        trade.result === 'profit' ? "text-green-400" : "text-destructive"
+                      )}>
+                        {trade.result === 'profit' ? '+' : '-'}${Math.abs(trade.amount).toLocaleString()}
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2 mt-0.5">
+                    <span className="text-[10px] text-muted-foreground font-semibold">
+                      {format(new Date(trade.date), 'MMM d, HH:mm')}
+                    </span>
+                    {trade.tags.length > 0 && (
+                      <>
+                        <span className="h-1 w-1 rounded-full bg-muted" />
+                        <span className="text-[10px] text-accent font-bold truncate">
+                          {trade.tags[0]} {trade.tags.length > 1 && `+${trade.tags.length - 1}`}
+                        </span>
+                      </>
+                    )}
+                  </div>
+                </div>
+
+                <button 
+                  onClick={() => deleteTrade(trade.id)}
+                  className="opacity-0 group-hover:opacity-100 p-2 hover:text-destructive transition-opacity"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+
+      {/* Floating Action Button */}
+      <TradeEntryDialog onSave={addTrade} />
+    </div>
+  );
+}
