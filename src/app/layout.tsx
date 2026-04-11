@@ -1,6 +1,8 @@
+
 import type {Metadata} from 'next';
 import './globals.css';
 import { Toaster } from "@/components/ui/toaster";
+import { FirebaseClientProvider } from "@/firebase/client-provider";
 
 export const metadata: Metadata = {
   title: 'ForgeTrades | Elite Trading Journal',
@@ -20,9 +22,11 @@ export default function RootLayout({
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
       </head>
       <body className="font-body antialiased bg-background text-foreground min-h-screen overflow-x-hidden selection:bg-primary/30">
-        <main className="max-w-md mx-auto relative min-h-screen flex flex-col bg-background shadow-2xl">
-          {children}
-        </main>
+        <FirebaseClientProvider>
+          <main className="max-w-md mx-auto relative min-h-screen flex flex-col bg-background shadow-2xl">
+            {children}
+          </main>
+        </FirebaseClientProvider>
         <Toaster />
       </body>
     </html>

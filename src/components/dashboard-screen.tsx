@@ -1,34 +1,56 @@
+
 "use client";
 
 import * as React from "react";
-import { TrendingUp, Flame, History, BarChart3, TrendingDown, Trash2, Calendar } from "lucide-react";
-import { useTrades, Trade } from "@/hooks/use-trades";
+import { TrendingUp, Flame, History, BarChart3, TrendingDown, Trash2, LogOut, User as UserIcon } from "lucide-react";
+import { useTrades } from "@/hooks/use-trades";
 import { TradeEntryDialog } from "./trade-entry-dialog";
 import { SmartWarningPanel } from "./smart-warning-panel";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
+import { useAuth } from "@/firebase";
+import { signOut } from "firebase/auth";
 
-export function DashboardScreen() {
+interface DashboardScreenProps {
+  profile: any;
+}
+
+export function DashboardScreen({ profile }: DashboardScreenProps) {
   const { trades, addTrade, deleteTrade, stats, isLoaded } = useTrades();
+  const auth = useAuth();
+
+  const handleLogout = () => {
+    signOut(auth);
+  };
 
   if (!isLoaded) return null;
 
   return (
     <div className="flex flex-col gap-8 pb-24 pt-6 animate-fade-in">
       {/* Header */}
-      <header className="px-6 flex justify-between items-end">
-        <div>
-          <h1 className="text-4xl font-black font-headline tracking-tighter text-white">FORGE</h1>
-          <p className="text-muted-foreground text-xs font-bold tracking-widest uppercase opacity-70">Trading Journal</p>
+      <header className="px-6 flex justify-between items-center">
+        <div className="flex items-center gap-3">
+          <div className="h-10 w-10 rounded-2xl bg-primary flex items-center justify-center border border-white/5">
+            <BarChart3 className="h-5 w-5 text-white" />
+          </div>
+          <div>
+            <h1 className="text-xl font-black font-headline tracking-tighter text-white">FORGE</h1>
+            <div className="flex items-center gap-1.5">
+              <span className="text-[10px] font-bold text-accent uppercase tracking-widest">{profile.experienceLevel}</span>
+            </div>
+          </div>
         </div>
-        <div className="h-10 w-10 rounded-full bg-secondary flex items-center justify-center border border-white/5">
-          <BarChart3 className="h-5 w-5 text-accent" />
-        </div>
+        <button 
+          onClick={handleLogout}
+          className="h-10 w-10 rounded-full bg-secondary flex items-center justify-center border border-white/5 text-muted-foreground hover:text-white transition-colors"
+        >
+          <LogOut className="h-4 w-4" />
+        </button>
       </header>
 
       {/* Stats Cards */}
       <div className="px-6 grid grid-cols-2 gap-4">
-        <div className="bg-card p-5 rounded-3xl border border-white/5 space-y-1">
+        <div className="bg-card p-5 rounded-[2rem] border border-white/5 space-y-1">
           <div className="flex justify-between items-center mb-2">
             <div className="p-2 bg-primary/20 rounded-xl text-primary">
               <TrendingUp className="h-4 w-4" />
@@ -40,7 +62,7 @@ export function DashboardScreen() {
         </div>
 
         <div className={cn(
-          "bg-card p-5 rounded-3xl border border-white/5 space-y-1",
+          "bg-card p-5 rounded-[2rem] border border-white/5 space-y-1",
           stats.streakType === 'profit' && "bg-accent/5"
         )}>
           <div className="flex justify-between items-center mb-2">
@@ -77,7 +99,7 @@ export function DashboardScreen() {
 
         <div className="space-y-3">
           {trades.length === 0 ? (
-            <div className="bg-secondary/20 border-2 border-dashed border-white/5 rounded-3xl p-10 text-center space-y-2">
+            <div className="bg-secondary/20 border-2 border-dashed border-white/5 rounded-[2rem] p-10 text-center space-y-2">
               <p className="text-muted-foreground text-sm font-medium">No trades recorded yet.</p>
               <p className="text-[10px] text-muted-foreground/60 uppercase font-bold">Forge your discipline below.</p>
             </div>
@@ -85,7 +107,7 @@ export function DashboardScreen() {
             trades.slice(0, 5).map((trade) => (
               <div 
                 key={trade.id} 
-                className="group relative bg-card p-4 rounded-3xl border border-white/5 flex items-center gap-4 transition-all hover:bg-secondary/40 animate-scale-in"
+                className="group relative bg-card p-4 rounded-[2rem] border border-white/5 flex items-center gap-4 transition-all hover:bg-secondary/40 animate-scale-in"
               >
                 <div className={cn(
                   "h-12 w-12 rounded-2xl flex items-center justify-center shrink-0",
@@ -112,7 +134,7 @@ export function DashboardScreen() {
                   </div>
                   <div className="flex items-center gap-2 mt-0.5">
                     <span className="text-[10px] text-muted-foreground font-semibold">
-                      {format(new Date(trade.date), 'MMM d, HH:mm')}
+                      {trade.tradeDate ? format(new Date(trade.tradeDate), 'MMM d, HH:mm') : 'N/A'}
                     </span>
                     {trade.tags.length > 0 && (
                       <>
@@ -138,7 +160,18 @@ export function DashboardScreen() {
       </div>
 
       {/* Floating Action Button */}
-      <TradeEntryDialog onSave={addTrade} />
+      <TradeEntryDialog 
+        onSave={(data) => {
+          addTrade({
+            tradeDate: data.date,
+            instrument: data.instrument,
+            result: data.result,
+            amount: data.amount,
+            tags: data.tags,
+            notes: data.notes
+          });
+        }} 
+      />
     </div>
   );
 }

@@ -1,6 +1,10 @@
+
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useFirestore, useUser, useCollection } from "@/firebase";
+import { collection, query, orderBy, limit, doc, serverTimestamp } from "firebase/firestore";
+import { addDocumentNonBlocking, deleteDocumentNonBlocking } from "@/firebase/non-blocking-updates";
+import { useMemoFirebase } from "@/firebase/provider";
 
 export type TradeResult = 'profit' | 'loss' | 'breakeven';
 
@@ -12,54 +16,56 @@ export interface Trade {
   amount?: number;
   tags: string[];
   notes?: string;
+  createdAt?: any;
 }
 
 export function useTrades() {
-  const [trades, setTrades] = useState<Trade[]>([]);
-  const [isLoaded, setIsLoaded] = useState(false);
+  const { user } = useUser();
+  const firestore = useFirestore();
 
-  useEffect(() => {
-    const savedTrades = localStorage.getItem('forge_trades');
-    if (savedTrades) {
-      try {
-        setTrades(JSON.parse(savedTrades));
-      } catch (e) {
-        console.error('Failed to parse trades', e);
-      }
-    }
-    setIsLoaded(true);
-  }, []);
+  const tradesQuery = useMemoFirebase(() => {
+    if (!firestore || !user?.uid) return null;
+    return query(
+      collection(firestore, 'users', user.uid, 'trades'),
+      orderBy('tradeDate', 'desc'),
+      limit(50)
+    );
+  }, [firestore, user?.uid]);
 
-  useEffect(() => {
-    if (isLoaded) {
-      localStorage.setItem('forge_trades', JSON.stringify(trades));
-    }
-  }, [trades, isLoaded]);
+  const { data: trades, isLoading } = useCollection<Trade>(tradesQuery);
 
-  const addTrade = (trade: Omit<Trade, 'id'>) => {
-    const newTrade = { ...trade, id: crypto.randomUUID() };
-    setTrades(prev => [newTrade, ...prev]);
+  const addTrade = (tradeData: Omit<Trade, 'id'>) => {
+    if (!firestore || !user?.uid) return;
+    const tradesRef = collection(firestore, 'users', user.uid, 'trades');
+    addDocumentNonBlocking(tradesRef, {
+      ...tradeData,
+      userId: user.uid,
+      createdAt: serverTimestamp(),
+    });
   };
 
   const deleteTrade = (id: string) => {
-    setTrades(prev => prev.filter(t => t.id !== id));
+    if (!firestore || !user?.uid) return;
+    const tradeRef = doc(firestore, 'users', user.uid, 'trades', id);
+    deleteDocumentNonBlocking(tradeRef);
   };
 
   const getStats = () => {
-    const totalTrades = trades.length;
+    const list = trades || [];
+    const totalTrades = list.length;
     if (totalTrades === 0) return { totalTrades: 0, winRate: 0, streak: 0, streakType: 'none' };
 
-    const wins = trades.filter(t => t.result === 'profit').length;
+    const wins = list.filter(t => t.result === 'profit').length;
     const winRate = Math.round((wins / totalTrades) * 100);
 
     let streak = 0;
     let streakType: 'profit' | 'loss' | 'none' = 'none';
 
-    if (trades.length > 0) {
-      const firstResult = trades[0].result;
+    if (list.length > 0) {
+      const firstResult = list[0].result;
       if (firstResult !== 'breakeven') {
-        streakType = firstResult;
-        for (const trade of trades) {
+        streakType = firstResult as any;
+        for (const trade of list) {
           if (trade.result === streakType) {
             streak++;
           } else if (trade.result === 'breakeven') {
@@ -74,5 +80,11 @@ export function useTrades() {
     return { totalTrades, winRate, streak, streakType };
   };
 
-  return { trades, addTrade, deleteTrade, stats: getStats(), isLoaded };
+  return { 
+    trades: trades || [], 
+    addTrade, 
+    deleteTrade, 
+    stats: getStats(), 
+    isLoaded: !isLoading 
+  };
 }

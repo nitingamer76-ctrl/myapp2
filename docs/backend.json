@@ -1,31 +1,29 @@
+
 {
   "entities": {
     "UserProfile": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "UserProfile",
       "type": "object",
-      "description": "Represents a user's profile and preferences within the ForgeTrades application, linked to an external authentication system.",
+      "description": "Represents a user's profile and preferences within the ForgeTrades application.",
       "properties": {
         "id": {
           "type": "string",
-          "description": "Unique identifier for the UserProfile entity."
-        },
-        "externalAuthId": {
-          "type": "string",
-          "description": "Identifier from the external authentication system (e.g., Google User ID). (Relationship: External Auth 1:1 UserProfile)"
+          "description": "Unique identifier for the UserProfile entity (matches Firebase Auth UID)."
         },
         "email": {
           "type": "string",
-          "description": "The user's email address, often provided by the external authentication system.",
+          "description": "The user's email address.",
           "format": "email"
         },
         "displayName": {
           "type": "string",
-          "description": "The user's display name or username."
+          "description": "The user's display name."
         },
-        "preferredCurrency": {
+        "experienceLevel": {
           "type": "string",
-          "description": "The user's preferred currency for displaying trade amounts and performance, e.g., USD, EUR."
+          "description": "The user's trading experience level.",
+          "enum": ["Beginner", "Intermediate", "Pro"]
         },
         "createdAt": {
           "type": "string",
@@ -40,101 +38,7 @@
       },
       "required": [
         "id",
-        "externalAuthId",
         "email",
-        "createdAt"
-      ]
-    },
-    "Instrument": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "Instrument",
-      "type": "object",
-      "description": "Represents a tradable asset or instrument (e.g., stock, cryptocurrency, forex pair) that a user can record trades for. Can be system-defined or user-defined.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the Instrument entity."
-        },
-        "userId": {
-          "type": "string",
-          "description": "Optional reference to UserProfile if this is a custom instrument defined by a specific user. (Relationship: UserProfile 1:N Instrument)"
-        },
-        "name": {
-          "type": "string",
-          "description": "The full name of the instrument (e.g., 'Apple Inc.', 'Bitcoin')."
-        },
-        "symbol": {
-          "type": "string",
-          "description": "The ticker symbol or code for the instrument (e.g., 'AAPL', 'BTCUSD')."
-        },
-        "type": {
-          "type": "string",
-          "description": "The type of instrument (e.g., 'Stock', 'Crypto', 'Forex', 'Option')."
-        },
-        "isSystemDefined": {
-          "type": "boolean",
-          "description": "Indicates if the instrument is predefined by the system or custom-created by a user."
-        },
-        "createdAt": {
-          "type": "string",
-          "description": "Timestamp indicating when the instrument was created.",
-          "format": "date-time"
-        },
-        "updatedAt": {
-          "type": "string",
-          "description": "Timestamp indicating when the instrument was last updated.",
-          "format": "date-time"
-        }
-      },
-      "required": [
-        "id",
-        "name",
-        "symbol",
-        "isSystemDefined",
-        "createdAt"
-      ]
-    },
-    "TradeTag": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "TradeTag",
-      "type": "object",
-      "description": "Represents a quick reason tag associated with a trade, such as 'FOMO' or 'Proper Setup'. Can be system-defined or user-created.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the TradeTag entity."
-        },
-        "userId": {
-          "type": "string",
-          "description": "Optional reference to UserProfile if this is a custom tag defined by a specific user. (Relationship: UserProfile 1:N TradeTag)"
-        },
-        "name": {
-          "type": "string",
-          "description": "The name of the tag (e.g., 'FOMO', 'Revenge Trading', 'Proper Setup')."
-        },
-        "description": {
-          "type": "string",
-          "description": "A brief explanation or more detailed context for the tag."
-        },
-        "isSystemDefined": {
-          "type": "boolean",
-          "description": "Indicates if the tag is predefined by the system or custom-created by a user."
-        },
-        "createdAt": {
-          "type": "string",
-          "description": "Timestamp indicating when the tag was created.",
-          "format": "date-time"
-        },
-        "updatedAt": {
-          "type": "string",
-          "description": "Timestamp indicating when the tag was last updated.",
-          "format": "date-time"
-        }
-      },
-      "required": [
-        "id",
-        "name",
-        "isSystemDefined",
         "createdAt"
       ]
     },
@@ -142,7 +46,7 @@
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Trade",
       "type": "object",
-      "description": "Represents a single trade entry logged by a user, including details about the instrument, result, and associated tags.",
+      "description": "Represents a single trade entry logged by a user.",
       "properties": {
         "id": {
           "type": "string",
@@ -150,52 +54,40 @@
         },
         "userId": {
           "type": "string",
-          "description": "Reference to the UserProfile who logged this trade. (Relationship: UserProfile 1:N Trade)"
+          "description": "Reference to the UserProfile who logged this trade."
         },
         "tradeDate": {
           "type": "string",
           "description": "The date and time when the trade occurred.",
           "format": "date-time"
         },
-        "instrumentId": {
+        "instrument": {
           "type": "string",
-          "description": "Optional reference to the Instrument entity if selected from a predefined list. (Relationship: Instrument 1:N Trade)"
-        },
-        "instrumentNameManual": {
-          "type": "string",
-          "description": "Manual entry of the instrument name if not selected from a predefined list (e.g., if instrumentId is null)."
+          "description": "The ticker symbol or name of the instrument traded."
         },
         "result": {
           "type": "string",
           "description": "The outcome of the trade.",
-          "format": "enum",
-          "items": {
-            "type": "string"
-          }
+          "enum": ["profit", "loss", "breakeven"]
         },
         "amount": {
           "type": "number",
-          "description": "The profit or loss amount from the trade."
+          "description": "The profit or loss amount."
         },
         "notes": {
           "type": "string",
-          "description": "Free-form text notes added by the user for this trade."
+          "description": "Free-form text notes."
         },
-        "tagIds": {
+        "tags": {
           "type": "array",
-          "description": "An array of IDs referencing TradeTag entities associated with this trade. (Relationship: TradeTag N:N Trade)",
+          "description": "An array of reason tags.",
           "items": {
             "type": "string"
           }
         },
         "createdAt": {
           "type": "string",
-          "description": "Timestamp indicating when the trade entry was created.",
-          "format": "date-time"
-        },
-        "updatedAt": {
-          "type": "string",
-          "description": "Timestamp indicating when the trade entry was last updated.",
+          "description": "Timestamp indicating when the entry was created.",
           "format": "date-time"
         }
       },
@@ -203,6 +95,7 @@
         "id",
         "userId",
         "tradeDate",
+        "instrument",
         "result",
         "createdAt"
       ]
@@ -210,7 +103,7 @@
   },
   "auth": {
     "providers": [
-      "password",
+      "google.com",
       "anonymous"
     ]
   },
@@ -223,79 +116,7 @@
           "schema": {
             "$ref": "#/backend/entities/UserProfile"
           },
-          "description": "Stores individual user profiles. Access is restricted to the authenticated user matching `{userId}`. This collection serves as the root for all user-owned data, with `userId` directly mapping to `request.auth.uid`."
-        }
-      },
-      {
-        "path": "/system_instruments/{instrumentId}",
-        "definition": {
-          "entityName": "Instrument",
-          "schema": {
-            "$ref": "#/backend/entities/Instrument"
-          },
-          "description": "Stores system-wide, predefined trading instruments. Read-only for all authenticated users. Documents in this collection will have `isSystemDefined: true`.",
-          "params": [
-            {
-              "name": "instrumentId",
-              "description": "Unique identifier for the system-defined instrument."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/users/{userId}/instruments/{instrumentId}",
-        "definition": {
-          "entityName": "Instrument",
-          "schema": {
-            "$ref": "#/backend/entities/Instrument"
-          },
-          "description": "Stores custom trading instruments defined by a specific user. Access is restricted to the owner matching `{userId}`. Documents in this collection will have `isSystemDefined: false` and include the `userId` field matching `{userId}` (denormalized for explicit ownership and authorization independence).",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The Firebase Authentication UID of the user who owns this custom instrument."
-            },
-            {
-              "name": "instrumentId",
-              "description": "Unique identifier for the user-defined instrument."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/system_trade_tags/{tradeTagId}",
-        "definition": {
-          "entityName": "TradeTag",
-          "schema": {
-            "$ref": "#/backend/entities/TradeTag"
-          },
-          "description": "Stores system-wide, predefined trade reason tags. Read-only for all authenticated users. Documents in this collection will have `isSystemDefined: true`.",
-          "params": [
-            {
-              "name": "tradeTagId",
-              "description": "Unique identifier for the system-defined trade tag."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/users/{userId}/trade_tags/{tradeTagId}",
-        "definition": {
-          "entityName": "TradeTag",
-          "schema": {
-            "$ref": "#/backend/entities/TradeTag"
-          },
-          "description": "Stores custom trade reason tags defined by a specific user. Access is restricted to the owner matching `{userId}`. Documents in this collection will have `isSystemDefined: false` and include the `userId` field matching `{userId}` (denormalized for explicit ownership and authorization independence).",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The Firebase Authentication UID of the user who owns this custom trade tag."
-            },
-            {
-              "name": "tradeTagId",
-              "description": "Unique identifier for the user-defined trade tag."
-            }
-          ]
+          "description": "Stores individual user profiles."
         }
       },
       {
@@ -305,20 +126,9 @@
           "schema": {
             "$ref": "#/backend/entities/Trade"
           },
-          "description": "Stores individual trade entries logged by a user. Access is strictly restricted to the owner matching `{userId}`. The document includes the `userId` field matching `{userId}` (denormalized for explicit ownership and authorization independence).",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The Firebase Authentication UID of the user who logged this trade."
-            },
-            {
-              "name": "tradeId",
-              "description": "Unique identifier for the trade entry."
-            }
-          ]
+          "description": "Stores individual trade entries logged by a user."
         }
       }
-    ],
-    "reasoning": "The Firestore structure is designed to be secure, scalable, and debuggable by strictly adhering to the core design principles and strategy mandates. \n\n**Authorization Independence (CRITICAL):** Authorization independence is achieved through two primary mechanisms:\n1.  **Path-Based Ownership for User Data:** All user-specific and private data (User Profile, User-defined Instruments, User-defined Trade Tags, and Trades) are organized under a top-level `/users/{userId}` collection. This means that for any document under this path, the `userId` wildcard in the path directly corresponds to `request.auth.uid`. This eliminates the need for `get()` calls to a parent document to check ownership, as the ownership is inherent in the path itself. For example, a user's trades are at `/users/{userId}/trades/{tradeId}`, where `{userId}` must equal `request.auth.uid`. The `userId` field is also explicitly included (denormalized) within each user-owned document (`Instrument`, `TradeTag`, `Trade`), reinforcing ownership and providing a clear, atomic authorization context directly within the document.\n2.  **Structural Segregation for System-Defined Data:** System-defined entities (`Instrument` and `TradeTag`) have different authorization requirements (read-only for all authenticated users) compared to user-defined ones (read/write by owner). These are separated into distinct top-level collections: `/system_instruments` and `/system_trade_tags`. This segregation ensures their security rules are simple and independent of any user-specific context, avoiding complex `if/else` logic within rules or `get()` calls.\n\n**QAPs (Rules are not Filters):** Secure `list` operations are supported by ensuring that collections have a homogeneous security posture or are inherently filtered by the path:\n1.  **User-Owned Data:** For collections like `/users/{userId}/instruments` or `/users/{userId}/trades`, the `list` operation is inherently secure. A user can only query and retrieve documents where the `{userId}` in the path matches their `request.auth.uid`. This structure naturally filters data to only what the authenticated user is authorized to see, making rules simple (`allow list: if request.auth.uid == userId;`). No additional filtering logic is needed in the rules themselves.\n2.  **System-Defined Data:** Collections like `/system_instruments` and `/system_trade_tags` are read-only for *all* authenticated users. Since all documents within these collections share the same access rights, `list` operations can be securely performed by any authenticated user without requiring further filtering logic. The rule would simply be `allow read: if request.auth != null;`.\n\nThis design prioritizes clarity, consistency, and atomic security checks, enabling simple and robust Firestore security rules."
+    ]
   }
 }
