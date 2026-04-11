@@ -6,7 +6,6 @@ import {
   TrendingUp, 
   Flame, 
   History, 
-  BarChart3, 
   TrendingDown, 
   Trash2, 
   LogOut, 
@@ -14,7 +13,6 @@ import {
   HelpCircle,
   Info,
   FileText,
-  Settings,
   ChevronDown
 } from "lucide-react";
 import { useTrades } from "@/hooks/use-trades";
@@ -37,6 +35,17 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 interface DashboardScreenProps {
   profile: any;
 }
+
+const ForgeLogoSmall = ({ className }: { className?: string }) => (
+  <svg viewBox="0 0 100 100" className={cn("rounded-xl shadow-lg", className)} xmlns="http://www.w3.org/2000/svg">
+    <rect width="100" height="100" rx="24" fill="#3b82f6" />
+    <path 
+      d="M58.5 25C52.1 25 47.3 27.5 44.1 32.5C40.9 37.5 39.3 44.2 39.3 52.6V57.1H31V65.6H39.3V85H50.5V65.6H60.2L61.8 57.1H50.5V52.6C50.5 49.3 51.1 46.8 52.3 45.1C53.5 43.4 55.3 42.5 57.7 42.5C59.5 42.5 61.3 42.8 63 43.4V34.5C61.3 33.9 59.8 33.6 58.5 33.6L58.5 25Z" 
+      fill="white" 
+      transform="translate(5, 0) scale(0.9)"
+    />
+  </svg>
+);
 
 export function DashboardScreen({ profile }: DashboardScreenProps) {
   const { trades, addTrade, deleteTrade, stats, isLoaded } = useTrades();
@@ -101,8 +110,8 @@ export function DashboardScreen({ profile }: DashboardScreenProps) {
         </div>
 
         <div className="flex items-center gap-4">
-           <div className="h-10 w-10 rounded-2xl bg-primary/10 flex items-center justify-center border border-primary/20">
-            <BarChart3 className="h-5 w-5 text-primary" />
+           <div className="h-10 w-10 flex items-center justify-center">
+            <ForgeLogoSmall className="h-8 w-8" />
           </div>
         </div>
       </header>
