@@ -65,11 +65,20 @@ export function DashboardScreen({ profile }: DashboardScreenProps) {
     setIsMounted(true);
   }, []);
 
-  const handleLogout = () => {
+  const handleLogout = React.useCallback(() => {
     signOut(auth);
-  };
+  }, [auth]);
 
-  if (!isLoaded) return null;
+  if (!isLoaded || !isMounted) {
+    return (
+      <div className="flex-1 flex items-center justify-center p-8">
+        <div className="animate-pulse flex flex-col items-center gap-4">
+          <ForgeLogoSmall className="h-12 w-12 opacity-50" />
+          <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Forging...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-8 pb-24 pt-6 animate-fade-in">
@@ -223,7 +232,7 @@ export function DashboardScreen({ profile }: DashboardScreenProps) {
                   </div>
                   <div className="flex items-center gap-2 mt-0.5">
                     <span className="text-[10px] text-muted-foreground font-semibold">
-                      {isMounted && trade.tradeDate ? format(new Date(trade.tradeDate), 'MMM d, HH:mm') : '...'}
+                      {trade.tradeDate ? format(new Date(trade.tradeDate), 'MMM d, HH:mm') : '...'}
                     </span>
                     {trade.tags.length > 0 && (
                       <>

@@ -1,6 +1,7 @@
 
 "use client";
 
+import * as React from "react";
 import { useFirestore, useUser, useCollection } from "@/firebase";
 import { collection, query, orderBy, limit, doc, serverTimestamp } from "firebase/firestore";
 import { addDocumentNonBlocking, deleteDocumentNonBlocking } from "@/firebase/non-blocking-updates";
@@ -34,7 +35,7 @@ export function useTrades() {
 
   const { data: trades, isLoading } = useCollection<Trade>(tradesQuery);
 
-  const addTrade = (tradeData: Omit<Trade, 'id'>) => {
+  const addTrade = React.useCallback((tradeData: Omit<Trade, 'id'>) => {
     if (!firestore || !user?.uid) return;
     const tradesRef = collection(firestore, 'users', user.uid, 'trades');
     addDocumentNonBlocking(tradesRef, {
@@ -42,18 +43,18 @@ export function useTrades() {
       userId: user.uid,
       createdAt: serverTimestamp(),
     });
-  };
+  }, [firestore, user?.uid]);
 
-  const deleteTrade = (id: string) => {
+  const deleteTrade = React.useCallback((id: string) => {
     if (!firestore || !user?.uid) return;
     const tradeRef = doc(firestore, 'users', user.uid, 'trades', id);
     deleteDocumentNonBlocking(tradeRef);
-  };
+  }, [firestore, user?.uid]);
 
-  const getStats = () => {
+  const stats = React.useMemo(() => {
     const list = trades || [];
     const totalTrades = list.length;
-    if (totalTrades === 0) return { totalTrades: 0, winRate: 0, streak: 0, streakType: 'none' };
+    if (totalTrades === 0) return { totalTrades: 0, winRate: 0, streak: 0, streakType: 'none' as const };
 
     const wins = list.filter(t => t.result === 'profit').length;
     const winRate = Math.round((wins / totalTrades) * 100);
@@ -64,7 +65,7 @@ export function useTrades() {
     if (list.length > 0) {
       const firstResult = list[0].result;
       if (firstResult !== 'breakeven') {
-        streakType = firstResult as any;
+        streakType = firstResult as 'profit' | 'loss';
         for (const trade of list) {
           if (trade.result === streakType) {
             streak++;
@@ -78,13 +79,13 @@ export function useTrades() {
     }
 
     return { totalTrades, winRate, streak, streakType };
-  };
+  }, [trades]);
 
-  return { 
+  return React.useMemo(() => ({ 
     trades: trades || [], 
     addTrade, 
     deleteTrade, 
-    stats: getStats(), 
+    stats, 
     isLoaded: !isLoading 
-  };
+  }), [trades, addTrade, deleteTrade, stats, isLoading]);
 }
