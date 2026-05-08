@@ -14,7 +14,8 @@ import {
   Info,
   FileText,
   ChevronDown,
-  Smartphone
+  Smartphone,
+  Paperclip
 } from "lucide-react";
 import { useTrades } from "@/hooks/use-trades";
 import { TradeEntryDialog } from "./trade-entry-dialog";
@@ -232,8 +233,15 @@ export function DashboardScreen({ profile }: DashboardScreenProps) {
                   </div>
                   <div className="flex items-center gap-2 mt-0.5">
                     <span className="text-[10px] text-muted-foreground font-semibold">
-                      {trade.tradeDate ? format(new Date(trade.tradeDate), 'MMM d, HH:mm') : '...'}
+                      {trade.date ? format(new Date(trade.date), 'MMM d, HH:mm') : '...'}
                     </span>
+                    {trade.attachments && trade.attachments.length > 0 && (
+                      <div className="flex items-center gap-1">
+                        <span className="h-1 w-1 rounded-full bg-muted" />
+                        <Paperclip className="h-2.5 w-2.5 text-muted-foreground" />
+                        <span className="text-[9px] text-muted-foreground font-bold">{trade.attachments.length}</span>
+                      </div>
+                    )}
                     {trade.tags.length > 0 && (
                       <>
                         <span className="h-1 w-1 rounded-full bg-muted" />
@@ -294,11 +302,12 @@ export function DashboardScreen({ profile }: DashboardScreenProps) {
       <TradeEntryDialog 
         onSave={(data) => {
           addTrade({
-            tradeDate: data.date,
+            date: data.date,
             instrument: data.instrument,
             result: data.result,
             amount: data.amount,
             tags: data.tags,
+            attachments: data.attachments,
             notes: data.notes
           });
         }} 

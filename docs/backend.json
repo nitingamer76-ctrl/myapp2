@@ -85,6 +85,13 @@
             "type": "string"
           }
         },
+        "attachments": {
+          "type": "array",
+          "description": "An array of file attachments (data URIs).",
+          "items": {
+            "type": "string"
+          }
+        },
         "createdAt": {
           "type": "string",
           "description": "Timestamp indicating when the entry was created.",

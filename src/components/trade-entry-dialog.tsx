@@ -1,7 +1,8 @@
+
 "use client";
 
 import * as React from "react";
-import { Plus, X, Calendar as CalendarIcon, Tag, DollarSign, Target } from "lucide-react";
+import { Plus, X, Calendar as CalendarIcon, Tag, DollarSign, Target, Image as ImageIcon, FileText, Paperclip } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -36,6 +37,7 @@ interface TradeEntryDialogProps {
     result: TradeResult;
     amount?: number;
     tags: string[];
+    attachments: string[];
     notes?: string;
   }) => void;
 }
@@ -48,11 +50,30 @@ export function TradeEntryDialog({ onSave }: TradeEntryDialogProps) {
   const [amount, setAmount] = React.useState("");
   const [selectedTags, setSelectedTags] = React.useState<string[]>([]);
   const [notes, setNotes] = React.useState("");
+  const [attachments, setAttachments] = React.useState<string[]>([]);
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
 
   const toggleTag = (tag: string) => {
     setSelectedTags(prev => 
       prev.includes(tag) ? prev.filter(t => t !== tag) : [...prev, tag]
     );
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files) return;
+
+    Array.from(files).forEach(file => {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setAttachments(prev => [...prev, reader.result as string]);
+      };
+      reader.readAsDataURL(file);
+    });
+  };
+
+  const removeAttachment = (index: number) => {
+    setAttachments(prev => prev.filter((_, i) => i !== index));
   };
 
   const handleSave = () => {
@@ -63,6 +84,7 @@ export function TradeEntryDialog({ onSave }: TradeEntryDialogProps) {
       result,
       amount: amount ? parseFloat(amount) : undefined,
       tags: selectedTags,
+      attachments,
       notes,
     });
     setOpen(false);
@@ -73,6 +95,7 @@ export function TradeEntryDialog({ onSave }: TradeEntryDialogProps) {
     setInstrument("");
     setAmount("");
     setSelectedTags([]);
+    setAttachments([]);
     setNotes("");
     setResult("profit");
   };
@@ -168,13 +191,55 @@ export function TradeEntryDialog({ onSave }: TradeEntryDialogProps) {
           </div>
 
           <div className="space-y-2">
-            <Label className="text-muted-foreground text-xs uppercase tracking-widest font-semibold">Notes</Label>
+            <div className="flex justify-between items-center">
+              <Label className="text-muted-foreground text-xs uppercase tracking-widest font-semibold">Notes</Label>
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                className="h-6 gap-1 px-2 text-primary hover:text-primary/80 hover:bg-primary/10"
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span className="text-[10px] font-bold uppercase tracking-tighter">Attach</span>
+              </Button>
+              <input 
+                type="file" 
+                ref={fileInputRef} 
+                className="hidden" 
+                multiple 
+                onChange={handleFileChange}
+                accept="image/*,.pdf,.doc,.docx"
+              />
+            </div>
+            
             <Textarea
               placeholder="What happened in this trade?"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               className="bg-secondary/50 border-transparent focus:border-primary min-h-[100px] rounded-xl"
             />
+
+            {attachments.length > 0 && (
+              <div className="flex flex-wrap gap-2 pt-2">
+                {attachments.map((file, idx) => (
+                  <div key={idx} className="relative group w-16 h-16 rounded-lg overflow-hidden border border-white/10 bg-secondary/30">
+                    {file.startsWith('data:image/') ? (
+                      <img src={file} alt="" className="w-full h-full object-cover" />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center">
+                        <FileText className="h-6 w-6 text-muted-foreground" />
+                      </div>
+                    )}
+                    <button 
+                      onClick={() => removeAttachment(idx)}
+                      className="absolute top-0.5 right-0.5 p-0.5 bg-black/50 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+                    >
+                      <X className="h-3 w-3 text-white" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           <Button 

@@ -16,6 +16,7 @@ export interface Trade {
   result: TradeResult;
   amount?: number;
   tags: string[];
+  attachments?: string[];
   notes?: string;
   createdAt?: any;
 }
